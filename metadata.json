@@ -1,0 +1,6 @@
+{
+  "name": "Vice Studio",
+  "description": "GTA updates, leaks, strategy guides, YouTube video remix studio with multi-platform aspect ratios, built-in video editor, and social media scheduling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

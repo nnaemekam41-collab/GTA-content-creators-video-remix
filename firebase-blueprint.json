@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "SavedGuide": {
+      "title": "SavedGuide",
+      "description": "A GTA update, leak, strategy guide, or YouTube clip bookmarked by the creator.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "guideKey": { "type": "string", "description": "Stable identifier for the feed item." },
+        "title": { "type": "string", "description": "Headline of the update, leak, or strategy guide." },
+        "category": { "type": "string", "enum": ["UPDATE", "LEAK", "STRATEGY", "YOUTUBE", "REMIX"], "description": "Content category." },
+        "sourceName": { "type": "string", "description": "Source outlet or YouTube channel name." },
+        "summary": { "type": "string", "description": "Short tactical summary or leak breakdown." },
+        "videoUrl": { "type": "string", "description": "Optional YouTube or reference URL." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "guideKey", "title", "category", "sourceName", "summary", "createdAt", "updatedAt"]
+    },
+    "RemixPreset": {
+      "title": "RemixPreset",
+      "description": "Saved video ratio, voiceover mix, caption removal, and watermark template.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "name": { "type": "string", "description": "Preset name." },
+        "platform": { "type": "string", "enum": ["YOUTUBE_SHORTS", "TIKTOK", "INSTAGRAM_REELS", "FACEBOOK_REELS", "YOUTUBE_LONG"] },
+        "aspectRatio": { "type": "string", "enum": ["RATIO_9_16", "RATIO_4_5", "RATIO_1_1", "RATIO_16_9"] },
+        "captionMode": { "type": "string", "enum": ["REMOVE_CROP", "REMOVE_BLUR_MASK", "KEEP_CLEAN", "CUSTOM_HOOK"] },
+        "watermarkMode": { "type": "string", "enum": ["REMOVED", "CUSTOM_HANDLE", "CORNER_BADGE"] },
+        "watermarkHandle": { "type": "string", "description": "Creator handle for watermark overlay." },
+        "watermarkPosition": { "type": "string", "enum": ["TOP_LEFT", "TOP_RIGHT", "BOTTOM_LEFT", "BOTTOM_RIGHT", "CENTER"] },
+        "voiceoverMixPercent": { "type": "integer", "description": "Voiceover level 0..100." },
+        "originalAudioPercent": { "type": "integer", "description": "Original clip audio level 0..100." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "platform", "aspectRatio", "captionMode", "watermarkMode", "watermarkHandle", "watermarkPosition", "voiceoverMixPercent", "originalAudioPercent", "createdAt", "updatedAt"]
+    },
+    "ScheduledPost": {
+      "title": "ScheduledPost",
+      "description": "A scheduled multi-platform Shorts/Reels/TikTok post entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "title": { "type": "string", "description": "Post title or hook." },
+        "caption": { "type": "string", "description": "Social post description/caption." },
+        "hashtags": { "type": "string", "description": "Hashtags string." },
+        "platforms": { "type": "array", "description": "Target platforms." },
+        "aspectRatio": { "type": "string", "enum": ["RATIO_9_16", "RATIO_4_5", "RATIO_1_1", "RATIO_16_9"] },
+        "scheduledAtMillis": { "type": "integer", "description": "Epoch millis for scheduled publish reminder." },
+        "status": { "type": "string", "enum": ["SCHEDULED", "PUBLISHED", "DRAFT", "CANCELLED"] },
+        "hasVoiceoverRemix": { "type": "boolean", "description": "Whether voiceover remix was applied." },
+        "captionsRemoved": { "type": "boolean", "description": "Whether burned-in captions/watermarks were stripped." },
+        "watermarkHandle": { "type": "string", "description": "Applied custom watermark or empty if clean." },
+        "localVideoUri": { "type": "string", "description": "Optional device video URI." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "caption", "hashtags", "platforms", "aspectRatio", "scheduledAtMillis", "status", "hasVoiceoverRemix", "captionsRemoved", "watermarkHandle", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saved_guides/{guideId}": {
+      "schema": { "$ref": "#/entities/SavedGuide" },
+      "description": "User-bookmarked GTA updates, leaks, strategy guides, and YouTube references."
+    },
+    "/users/{userId}/remix_presets/{presetId}": {
+      "schema": { "$ref": "#/entities/RemixPreset" },
+      "description": "User-saved aspect ratio, voiceover, caption removal, and watermark templates."
+    },
+    "/users/{userId}/scheduled_posts/{postId}": {
+      "schema": { "$ref": "#/entities/ScheduledPost" },
+      "description": "User-scheduled multi-platform social media release queue."
+    }
+  }
+}

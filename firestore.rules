@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidSavedGuide(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.guideKey is string && data.guideKey.size() >= 1 && data.guideKey.size() <= 120 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.category in ['UPDATE', 'LEAK', 'STRATEGY', 'YOUTUBE', 'REMIX'] &&
+             data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 80 &&
+             data.summary is string && data.summary.size() <= 500 &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRemixPreset(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.platform in ['YOUTUBE_SHORTS', 'TIKTOK', 'INSTAGRAM_REELS', 'FACEBOOK_REELS', 'YOUTUBE_LONG'] &&
+             data.aspectRatio in ['RATIO_9_16', 'RATIO_4_5', 'RATIO_1_1', 'RATIO_16_9'] &&
+             data.captionMode in ['REMOVE_CROP', 'REMOVE_BLUR_MASK', 'KEEP_CLEAN', 'CUSTOM_HOOK'] &&
+             data.watermarkMode in ['REMOVED', 'CUSTOM_HANDLE', 'CORNER_BADGE'] &&
+             data.watermarkHandle is string && data.watermarkHandle.size() <= 40 &&
+             data.watermarkPosition in ['TOP_LEFT', 'TOP_RIGHT', 'BOTTOM_LEFT', 'BOTTOM_RIGHT', 'CENTER'] &&
+             data.voiceoverMixPercent is int && data.voiceoverMixPercent >= 0 && data.voiceoverMixPercent <= 100 &&
+             data.originalAudioPercent is int && data.originalAudioPercent >= 0 && data.originalAudioPercent <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidScheduledPost(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.caption is string && data.caption.size() <= 600 &&
+             data.hashtags is string && data.hashtags.size() <= 300 &&
+             data.platforms is list && data.platforms.size() >= 1 && data.platforms.size() <= 5 &&
+             data.platforms.hasOnly(['YOUTUBE_SHORTS', 'TIKTOK', 'INSTAGRAM_REELS', 'FACEBOOK_REELS', 'YOUTUBE_LONG']) &&
+             data.aspectRatio in ['RATIO_9_16', 'RATIO_4_5', 'RATIO_1_1', 'RATIO_16_9'] &&
+             data.scheduledAtMillis is int && data.scheduledAtMillis > 0 &&
+             data.status in ['SCHEDULED', 'PUBLISHED', 'DRAFT', 'CANCELLED'] &&
+             data.hasVoiceoverRemix is bool &&
+             data.captionsRemoved is bool &&
+             data.watermarkHandle is string && data.watermarkHandle.size() <= 40 &&
+             (!('localVideoUri' in data) || (data.localVideoUri is string && data.localVideoUri.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/saved_guides/{guideId} {
+      allow get: if isOwner(userId) && isValidId(guideId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(guideId) &&
+                       incoming().keys().hasAll(['userId', 'guideKey', 'title', 'category', 'sourceName', 'summary', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'guideKey', 'title', 'category', 'sourceName', 'summary', 'videoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidSavedGuide(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(guideId) &&
+                       isValidSavedGuide(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'sourceName', 'summary', 'videoUrl', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(guideId);
+    }
+
+    match /users/{userId}/remix_presets/{presetId} {
+      allow get: if isOwner(userId) && isValidId(presetId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(presetId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'platform', 'aspectRatio', 'captionMode', 'watermarkMode', 'watermarkHandle', 'watermarkPosition', 'voiceoverMixPercent', 'originalAudioPercent', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'platform', 'aspectRatio', 'captionMode', 'watermarkMode', 'watermarkHandle', 'watermarkPosition', 'voiceoverMixPercent', 'originalAudioPercent', 'createdAt', 'updatedAt']) &&
+                       isValidRemixPreset(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(presetId) &&
+                       isValidRemixPreset(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'platform', 'aspectRatio', 'captionMode', 'watermarkMode', 'watermarkHandle', 'watermarkPosition', 'voiceoverMixPercent', 'originalAudioPercent', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(presetId);
+    }
+
+    match /users/{userId}/scheduled_posts/{postId} {
+      allow get: if isOwner(userId) && isValidId(postId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(postId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'caption', 'hashtags', 'platforms', 'aspectRatio', 'scheduledAtMillis', 'status', 'hasVoiceoverRemix', 'captionsRemoved', 'watermarkHandle', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'caption', 'hashtags', 'platforms', 'aspectRatio', 'scheduledAtMillis', 'status', 'hasVoiceoverRemix', 'captionsRemoved', 'watermarkHandle', 'localVideoUri', 'createdAt', 'updatedAt']) &&
+                       isValidScheduledPost(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(postId) &&
+                       isValidScheduledPost(incoming(), userId) &&
+                       existing().status != 'PUBLISHED' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'hashtags', 'platforms', 'aspectRatio', 'scheduledAtMillis', 'status', 'hasVoiceoverRemix', 'captionsRemoved', 'watermarkHandle', 'localVideoUri', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(postId);
+    }
+  }
+}

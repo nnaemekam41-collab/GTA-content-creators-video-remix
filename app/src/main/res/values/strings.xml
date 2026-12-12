@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Vice Studio</string>
+    <string name="tab_intel">Intel</string>
+    <string name="tab_studio">Studio</string>
+    <string name="tab_scheduler">Schedule</string>
+    <string name="tab_vault">Vault</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="auth_headline">GTA Intel &amp; Shorts Remix Studio</string>
+    <string name="auth_subhead">Track live GTA leaks, strategy guides, and YouTube drops — then remix with voiceover, strip captions or watermarks, and schedule across every platform.</string>
+    <string name="pick_video">Pick Video</string>
+    <string name="load_demo_clip">Demo GTA Clip</string>
+    <string name="export_mp4">Export MP4</string>
+    <string name="schedule_post">Schedule Post</string>
+    <string name="share_now">Share Now</string>
+    <string name="notification_channel_name">Scheduled Post Reminders</string>
+    <string name="notification_channel_desc">Alerts when your remixed GTA Shorts and Reels are ready to publish.</string>
+</resources>
